@@ -229,7 +229,12 @@ func TestExec(t *testing.T) {
 	if r.code != 0 {
 		t.Fatalf("exec of failing code must exit 0 (0.8.0): %+v", r)
 	}
-	if want := content + " " + content + " bar\n"; r.stdout != want {
+	// The working directory comes back resolved; macOS temp dirs sit behind a symlink.
+	cwd, err := filepath.EvalSymlinks(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := cwd + " " + content + " bar\n"; r.stdout != want {
 		t.Errorf("stdout = %q, want %q", r.stdout, want)
 	}
 	if !strings.Contains(r.stderr, "ValueError: boom") {
