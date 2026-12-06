@@ -1,0 +1,59 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: linux, arch: amd64, runner: ubuntu-latest, cgo: "0" }
+          - { os: linux, arch: arm64, runner: ubuntu-latest, cgo: "0" }
+          # The macOS menu-bar icon needs cgo (Cocoa), so build on macOS.
+          - { os: darwin, arch: arm64, runner: macos-latest, cgo: "1" }
+          - { os: darwin, arch: amd64, runner: macos-latest, cgo: "1", cflags: "-arch x86_64" }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          CGO_ENABLED: ${{ matrix.cgo }}
+          CGO_CFLAGS: ${{ matrix.cflags }}
+          CGO_LDFLAGS: ${{ matrix.cflags }}
+        run: |
+          version="${GITHUB_REF_NAME}"
+          name="collaborator_${version#v}_${{ matrix.os }}_${{ matrix.arch }}"
+          mkdir -p "dist/$name"
+          go build -trimpath -ldflags "-s -w -X main.version=${version}" -o "dist/$name/collaborator" ./cmd/collaborator
+          cp README.md "dist/$name/"
+          tar -C "dist/$name" -czf "dist/$name.tar.gz" .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*.tar.gz
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum *.tar.gz > checksums.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --title "$GITHUB_REF_NAME"
