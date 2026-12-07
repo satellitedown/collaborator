@@ -191,20 +191,4 @@ go vet ./... && go test ./...
 python3 -m unittest discover -s internal/remote -p 'agent_test.py'
 ```
 
-`tools/fakecolab` emulates the Colab CLI locally (sessions are directories, `ssh
---proxy-mode` is an in-process SSH server), so the whole pipeline — allocation, SSH, the
-runtime agent, real llama.cpp, Drive copies, the router and OMP — can run on one machine:
-
-```sh
-go build -o /tmp/fakecolab ./tools/fakecolab
-# COLLAB_FORCE_CPU=1 makes the fake runtime ignore a local NVIDIA GPU
-export COLLABORATOR_HOME=/tmp/cb-dev FAKECOLAB_HOME=/tmp/cb-dev/fake PI_CODING_AGENT_DIR=/tmp/cb-dev/omp COLLAB_FORCE_CPU=1
-collaborator status   # starts a daemon with isolated state
-curl --unix-socket /tmp/cb-dev/state/daemon.sock -X POST http://x/v1/settings \
-  -d '{"colab_cli_path":"/tmp/fakecolab","port":17745}'
-printf 'any-code\n' | collaborator login
-collaborator add bartowski/SmolLM2-135M-Instruct-GGUF
-collaborator start smollm2-135m-instruct-q4_k_m --gpu CPU
-```
-
 The runtime agent protocol is documented in [docs/agent-protocol.md](docs/agent-protocol.md).
