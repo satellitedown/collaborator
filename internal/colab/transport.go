@@ -210,6 +210,9 @@ func (t *Transport) explainDial(err error, stderr string) error {
 		return ErrAuthRequired
 	case strings.Contains(s, "' not found"):
 		return ErrSessionGone
+	case strings.Contains(s, "HTTP 403"):
+		// The CLI's own 403 text mentions 404, so this must come first.
+		return fmt.Errorf("Colab refused the SSH connection (403). This is not about your plan; the Colab CLI is usually out of date: %s", lastLine(s))
 	case strings.Contains(s, "404"):
 		return fmt.Errorf("this runtime does not expose SSH (Colab answered 404). SSH needs a paid plan with a positive compute-unit balance: %s", lastLine(s))
 	case strings.Contains(s, "429"):

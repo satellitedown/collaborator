@@ -25,10 +25,13 @@ import (
 const (
 	// UVVersion is the uv release used to install the Colab CLI.
 	UVVersion = "0.13.10"
+	// ColabRelease is the google-colab-cli version this build is tested with.
+	// 0.8.0 no longer works: runtimes answer its SSH upgrade with HTTP 403.
+	ColabRelease = "0.8.1"
 	// ColabPackage is the PyPI requirement for Google's Colab CLI. keyrings.alt
 	// gives the CLI a file-backed credential store on machines without an OS
 	// keyring (otherwise it asks to sign in on every command).
-	ColabPackage = "google-colab-cli==0.8.0"
+	ColabPackage = "google-colab-cli==" + ColabRelease
 	// PythonVersion is the managed interpreter for the Colab CLI.
 	PythonVersion = "3.12"
 )

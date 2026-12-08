@@ -395,7 +395,8 @@ func (d *Daemon) setupAndAuthLoop() {
 	d.checkAuth(d.ctx)
 }
 
-// ensureSetup installs the toolchain when missing (or force).
+// ensureSetup installs the toolchain when it is missing, broken or not the
+// release this build pins (or force). A CLI path set by the user is left alone.
 func (d *Daemon) ensureSetup(ctx context.Context, force bool) error {
 	d.setupMu.Lock()
 	defer d.setupMu.Unlock()
@@ -408,7 +409,7 @@ func (d *Daemon) ensureSetup(ctx context.Context, force bool) error {
 	}
 	if override != "" || (!force && d.tools.Installed()) {
 		v, err := bootstrap.ColabVersion(ctx, colabPath)
-		if err == nil {
+		if err == nil && (override != "" || v == bootstrap.ColabRelease) {
 			d.setSetup(func(s *api.SetupStatus) {
 				*s = api.SetupStatus{State: api.SetupReady, ColabVersion: v, ColabPath: colabPath}
 			})
@@ -420,7 +421,11 @@ func (d *Daemon) ensureSetup(ctx context.Context, force bool) error {
 			})
 			return err
 		}
-		d.log.Warn("managed Colab CLI is broken; reinstalling", "err", err)
+		if err != nil {
+			d.log.Warn("managed Colab CLI is broken; reinstalling", "err", err)
+		} else {
+			d.log.Info("replacing managed Colab CLI", "installed", v, "wanted", bootstrap.ColabRelease)
+		}
 	}
 	d.setSetup(func(s *api.SetupStatus) {
 		*s = api.SetupStatus{State: api.SetupInstalling, Step: "Preparing", ColabPath: colabPath}

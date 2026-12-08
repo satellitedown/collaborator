@@ -1,4 +1,4 @@
-// Package colab wraps Google's Colab CLI (`colab`, google-colab-cli 0.8.x).
+// Package colab wraps Google's Colab CLI (`colab`, google-colab-cli 0.8.1).
 // The CLI has no machine-readable output, so this package parses its
 // `[colab]`-prefixed text and keeps every invocation non-interactive unless a
 // flow explicitly hands the user a prompt (sign-in, Drive consent).
